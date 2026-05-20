@@ -41,6 +41,8 @@
                         'fade-in': 'fadeIn 0.2s ease-out',
                         'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
                         'shimmer': 'shimmer 2s infinite',
+                        'slide-left': 'slideLeft 0.3s ease-out',
+                        'slide-right': 'slideRight 0.3s ease-out',
                     },
                     keyframes: {
                         slideUp: {
@@ -58,6 +60,14 @@
                         shimmer: {
                             '0%': { backgroundPosition: '-200% 0' },
                             '100%': { backgroundPosition: '200% 0' },
+                        },
+                        slideLeft: {
+                            '0%': { transform: 'translateX(-100%)', opacity: '0' },
+                            '100%': { transform: 'translateX(0)', opacity: '1' },
+                        },
+                        slideRight: {
+                            '0%': { transform: 'translateX(0)', opacity: '1' },
+                            '100%': { transform: 'translateX(-100%)', opacity: '0' },
                         }
                     }
                 }
@@ -98,6 +108,10 @@
         .view-mode-btn { color: #6b7280; }
         .view-mode-btn.active-view { background: rgba(0, 212, 255, 0.2); color: #00d4ff; }
         .date-section-header { grid-column: 1 / -1; }
+        /* ─── Drawer ─────────────────────────────────────────────────────────────── */
+        .drawer-overlay { background: rgba(0,0,0,0.8); backdrop-filter: blur(4px); }
+        .drawer-panel { transform: translateX(-100%); transition: transform 0.3s ease-out; }
+        .drawer-panel.open { transform: translateX(0); }
         .prompts-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -183,6 +197,11 @@
                         <p class="text-xs text-gray-400 mt-0.5" id="prompt-count">Cargando...</p>
                     </div>
                     <div class="flex gap-2">
+                        <button onclick="openCategoriesDrawer()" class="p-2.5 rounded-xl bg-dark-700 hover:bg-dark-600 transition-colors" aria-label="Categorías">
+                            <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h8M4 18h8"/>
+                            </svg>
+                        </button>
                         <button onclick="showSettingsModal()" class="p-2.5 rounded-xl bg-dark-700 hover:bg-dark-600 transition-colors" aria-label="Configuración">
                             <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
@@ -198,6 +217,22 @@
                 </div>
             </div>
         </header>
+
+        <!-- Categories Drawer -->
+        <div id="categories-drawer" class="fixed inset-0 z-50 hidden">
+            <div class="drawer-overlay absolute inset-0" onclick="closeCategoriesDrawer()"></div>
+            <div class="drawer-panel absolute inset-y-0 left-0 w-80 max-w-[85vw] bg-dark-900 border-r border-dark-700 flex flex-col">
+                <div class="px-4 py-4 border-b border-dark-700 flex items-center justify-between">
+                    <h2 class="text-lg font-bold">Categorías</h2>
+                    <button onclick="closeCategoriesDrawer()" class="p-2 rounded-lg hover:bg-dark-700 transition-colors">
+                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-4" id="categories-drawer-list"></div>
+            </div>
+        </div>
 
         <!-- Filters Section -->
         <section class="px-4 py-4 border-b border-dark-800">
@@ -612,17 +647,6 @@
                     Copiar Prompt
                 </button>
             </div>
-        </div>
-    </div>
-
-    <!-- Categories View Modal -->
-    <div id="categories-modal" class="fixed inset-0 z-50 hidden">
-        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeCategoriesModal()"></div>
-        <div class="absolute inset-x-0 bottom-0 top-20 bg-dark-900 rounded-t-3xl overflow-hidden flex flex-col animate-slide-up">
-            <div class="px-4 py-4 border-b border-dark-700">
-                <h2 class="text-lg font-bold">Categorías</h2>
-            </div>
-            <div class="flex-1 overflow-y-auto p-4" id="categories-list"></div>
         </div>
     </div>
 
@@ -2546,18 +2570,30 @@ PROMPT TO ANALYZE:
             scrollObserver.observe(sentinel);
         }
 
-        // ─── Categories Modal ─────────────────────────────────────────────────────────
-        function showView(view) {
-            if (view === 'categories') showCategoriesModal();
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.toggle('text-accent-cyan', btn.dataset.view === view);
-                btn.classList.toggle('text-gray-500', btn.dataset.view !== view);
-            });
+        // ─── Categories Drawer ─────────────────────────────────────────────────────
+        function openCategoriesDrawer() {
+            showCategoriesDrawer();
+            const drawer = document.getElementById('categories-drawer');
+            const panel = drawer.querySelector('.drawer-panel');
+            drawer.classList.remove('hidden');
+            // Force reflow then add open class for animation
+            panel.offsetHeight;
+            panel.classList.add('open');
         }
 
-        function showCategoriesModal() {
-            const modal = document.getElementById('categories-modal');
-            const list  = document.getElementById('categories-list');
+        function closeCategoriesDrawer() {
+            const drawer = document.getElementById('categories-drawer');
+            const panel = drawer.querySelector('.drawer-panel');
+            panel.classList.remove('open');
+            panel.classList.add('closing');
+            setTimeout(() => {
+                drawer.classList.add('hidden');
+                panel.classList.remove('closing');
+            }, 300);
+        }
+
+        function showCategoriesDrawer() {
+            const list  = document.getElementById('categories-drawer-list');
 
             const stats = {};
             prompts.forEach(p => {
@@ -2572,24 +2608,26 @@ PROMPT TO ANALYZE:
             list.innerHTML = Object.entries(CATEGORY_CONFIG).map(([key, cfg]) => {
                 const stat   = stats[key] || { count: 0, subcategories: {} };
                 const subcats = Object.entries(stat.subcategories).sort((a, b) => b[1] - a[1]);
+                const isActive = currentFilter.category === key;
                 return `
                     <div class="mb-6">
-                        <div class="flex items-center justify-between mb-3">
+                        <button onclick="filterByCategoryDrawer('${key}')" class="w-full flex items-center justify-between mb-3 px-3 py-2 rounded-xl ${isActive ? 'bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/30' : 'bg-dark-800 text-gray-300 border border-dark-700 hover:bg-dark-700'} transition-colors">
                             <div class="flex items-center gap-2">
                                 <span class="text-2xl">${cfg.icon}</span>
-                                <span class="font-semibold ${cfg.text}">${cfg.label}</span>
+                                <span class="font-semibold">${cfg.label}</span>
                             </div>
-                            <span class="text-sm text-gray-500">${stat.count} prompts</span>
-                        </div>
+                            <span class="text-sm text-gray-500">${stat.count}</span>
+                        </button>
                         ${subcats.length ? `
-                            <div class="flex flex-wrap gap-2">
-                                ${subcats.map(([sub, count]) => `
-                                    <button onclick="filterBySubcategory('${key}', '${sub}')" class="px-3 py-2 rounded-xl bg-dark-800 border border-dark-700 text-sm text-gray-300 hover:bg-dark-700 transition-colors capitalize">
+                            <div class="flex flex-wrap gap-2 ml-4">
+                                ${subcats.map(([sub, count]) => {
+                                    const subActive = currentFilter.category === key && currentFilter.subcategory === sub;
+                                    return `<button onclick="filterBySubcategoryDrawer('${key}', '${sub}')" class="px-3 py-2 rounded-xl text-sm ${subActive ? 'bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/30' : 'bg-dark-800 border border-dark-700 text-gray-300 hover:bg-dark-700'} transition-colors capitalize">
                                         ${sub} <span class="text-gray-500 ml-1">${count}</span>
-                                    </button>
-                                `).join('')}
+                                    </button>`;
+                                }).join('')}
                             </div>
-                        ` : '<p class="text-sm text-gray-600">No hay subcategorías aún</p>'}
+                        ` : ''}
                     </div>
                 `;
             }).join('');
@@ -2600,23 +2638,68 @@ PROMPT TO ANALYZE:
                     <div class="mt-6 pt-6 border-t border-dark-700">
                         <h3 class="font-semibold text-gray-300 mb-3">Etiquetas</h3>
                         <div class="flex flex-wrap gap-2">
-                            ${sortedTags.map(([tag, count]) => `
-                                <button onclick="filterByTag('${tag}')" class="px-3 py-2 rounded-xl bg-dark-800 border border-dark-700 text-sm text-gray-300 hover:bg-dark-700 transition-colors">
+                            ${sortedTags.map(([tag, count]) => {
+                                const tagActive = currentFilter.tag === tag;
+                                return `<button onclick="filterByTagDrawer('${tag}')" class="px-3 py-2 rounded-xl text-sm ${tagActive ? 'bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/30' : 'bg-dark-800 border border-dark-700 text-gray-300 hover:bg-dark-700'} transition-colors">
                                     #${tag} <span class="text-gray-500 ml-1">${count}</span>
-                                </button>
-                            `).join('')}
+                                </button>`;
+                            }).join('')}
                         </div>
                     </div>
                 `;
             }
-
-            modal.classList.remove('hidden');
         }
 
-        function closeCategoriesModal() { document.getElementById('categories-modal').classList.add('hidden'); }
+        function filterByCategoryDrawer(category) {
+            currentFilter.category   = category;
+            currentFilter.subcategory = null;
+            currentFilter.tag        = null;
+            document.querySelectorAll('.category-pill').forEach(btn => {
+                const active = btn.dataset.category === category;
+                btn.classList.toggle('bg-accent-cyan/20', active);
+                btn.classList.toggle('text-accent-cyan', active);
+                btn.classList.toggle('border-accent-cyan/30', active);
+                btn.classList.toggle('bg-dark-700', !active);
+                btn.classList.toggle('text-gray-300', !active);
+                btn.classList.toggle('border-dark-600', !active);
+            });
+            renderActiveFilters();
+            renderPrompts();
+            showCategoriesDrawer(); // refresh active states in drawer
+        }
+
+        function filterBySubcategoryDrawer(category, subcategory) {
+            currentFilter.category   = category;
+            currentFilter.subcategory = subcategory;
+            currentFilter.tag        = null;
+            document.querySelectorAll('.category-pill').forEach(btn => {
+                const active = btn.dataset.category === category;
+                btn.classList.toggle('bg-accent-cyan/20', active);
+                btn.classList.toggle('text-accent-cyan', active);
+                btn.classList.toggle('border-accent-cyan/30', active);
+                btn.classList.toggle('bg-dark-700', !active);
+                btn.classList.toggle('text-gray-300', !active);
+                btn.classList.toggle('border-dark-600', !active);
+            });
+            renderActiveFilters();
+            renderPrompts();
+            showCategoriesDrawer();
+        }
+
+        function filterByTagDrawer(tag) {
+            currentFilter.tag = tag;
+            currentFilter.category   = 'all';
+            currentFilter.subcategory = null;
+            document.querySelectorAll('.category-pill').forEach(btn => {
+                btn.classList.remove('bg-accent-cyan/20', 'text-accent-cyan', 'border-accent-cyan/30');
+                btn.classList.add('bg-dark-700', 'text-gray-300', 'border-dark-600');
+            });
+            renderActiveFilters();
+            renderPrompts();
+            showCategoriesDrawer();
+        }
 
         function filterBySubcategory(category, subcategory) {
-            closeCategoriesModal();
             currentFilter.category   = category;
             currentFilter.subcategory = subcategory;
             currentFilter.tag        = null;
@@ -2634,8 +2717,13 @@ PROMPT TO ANALYZE:
         }
 
         function filterByTag(tag) {
-            closeCategoriesModal();
             currentFilter.tag = tag;
+            currentFilter.category   = 'all';
+            currentFilter.subcategory = null;
+            document.querySelectorAll('.category-pill').forEach(btn => {
+                btn.classList.remove('bg-accent-cyan/20', 'text-accent-cyan', 'border-accent-cyan/30');
+                btn.classList.add('bg-dark-700', 'text-gray-300', 'border-dark-600');
+            });
             renderActiveFilters();
             renderPrompts();
         }
@@ -2753,7 +2841,7 @@ PROMPT TO ANALYZE:
             if (e.key === 'Escape') {
                 closeModal();
                 closeViewModal();
-                closeCategoriesModal();
+                closeCategoriesDrawer();
                 closeExportModal();
                 closeImportModal();
                 closeSettingsModal();
