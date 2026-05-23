@@ -2,13 +2,15 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <meta name="theme-color" content="#0a0a0f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>PromptVault AI</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -37,21 +39,30 @@
                         }
                     },
                     animation: {
-                        'slide-up': 'slideUp 0.3s ease-out',
+                        'slide-up': 'slideUp 0.35s cubic-bezier(0.32,0.72,0,1)',
+                        'slide-down': 'slideDown 0.25s cubic-bezier(0.32,0.72,0,1)',
                         'fade-in': 'fadeIn 0.2s ease-out',
+                        'fade-in-up': 'fadeInUp 0.3s ease-out',
                         'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
                         'shimmer': 'shimmer 2s infinite',
-                        'slide-left': 'slideLeft 0.3s ease-out',
-                        'slide-right': 'slideRight 0.3s ease-out',
+                        'spring-scale': 'springScale 0.4s cubic-bezier(0.34,1.56,0.64,1)',
                     },
                     keyframes: {
                         slideUp: {
                             '0%': { transform: 'translateY(100%)', opacity: '0' },
                             '100%': { transform: 'translateY(0)', opacity: '1' },
                         },
+                        slideDown: {
+                            '0%': { transform: 'translateY(-10%)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
                         fadeIn: {
                             '0%': { opacity: '0' },
                             '100%': { opacity: '1' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(12px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
                         },
                         pulseSoft: {
                             '0%, 100%': { opacity: '1' },
@@ -61,37 +72,51 @@
                             '0%': { backgroundPosition: '-200% 0' },
                             '100%': { backgroundPosition: '200% 0' },
                         },
-                        slideLeft: {
-                            '0%': { transform: 'translateX(-100%)', opacity: '0' },
-                            '100%': { transform: 'translateX(0)', opacity: '1' },
+                        springScale: {
+                            '0%': { transform: 'scale(0.95)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
                         },
-                        slideRight: {
-                            '0%': { transform: 'translateX(0)', opacity: '1' },
-                            '100%': { transform: 'translateX(-100%)', opacity: '0' },
-                        }
                     }
                 }
             }
         }
     </script>
     <style>
+        /* ─── Reset & Base ───────────────────────────────────────────────────── */
         * { -webkit-tap-highlight-color: transparent; }
-        body { background: #0a0a0f; color: #fafafa; }
+        body {
+            background: #0a0a0f;
+            color: #fafafa;
+            overscroll-behavior-y: contain;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ─── Glass utility ──────────────────────────────────────────────────── */
         .glass {
-            background: rgba(26, 26, 36, 0.85);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
+            background: rgba(26, 26, 36, 0.82);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
         }
-        .prompt-text {
-            display: -webkit-box;
-            -webkit-line-clamp: 3;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
+
+        /* ─── Text truncation ────────────────────────────────────────────────── */
+        .prompt-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .line-clamp-1 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+        .line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+        /* ─── Scrollbar ──────────────────────────────────────────────────────── */
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         input, textarea, select { outline: none; }
-        /* ─── Category Pills ───────────────────────────────────────────────────────── */
+
+        /* ─── Gradient text ──────────────────────────────────────────────────── */
+        .gradient-text {
+            background: linear-gradient(135deg, #00d4ff 0%, #a855f7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* ─── Category Pills ─────────────────────────────────────────────────── */
         .category-pill, .intention-pill { transition: all 0.2s ease; }
         .category-pill:active, .intention-pill:active { transform: scale(0.95); }
         .category-pill.active-filter, .intention-pill.active-filter {
@@ -99,23 +124,25 @@
             color: #00d4ff !important;
             border-color: rgba(0, 212, 255, 0.3) !important;
         }
-        .prompt-card {
-          transition: all 0.2s ease;
-          backdrop-filter: blur(8px);
-        }
-        .prompt-card:active { transform: scale(0.98); }
-        /* ─── View Modes ────────────────────────────────────────────────────────── */
+
+        /* ─── View Modes ─────────────────────────────────────────────────────── */
         .view-mode-btn { color: #6b7280; }
         .view-mode-btn.active-view { background: rgba(0, 212, 255, 0.2); color: #00d4ff; }
         .date-section-header { grid-column: 1 / -1; }
-        /* ─── Drawer ─────────────────────────────────────────────────────────────── */
+
+        /* ─── Drawer ─────────────────────────────────────────────────────────── */
         .drawer-overlay { background: rgba(0,0,0,0.8); backdrop-filter: blur(4px); }
         .drawer-panel { transform: translateX(-100%); transition: transform 0.3s ease-out; }
         .drawer-panel.open { transform: translateX(0); }
+
+        /* ─── Grid / Layout ──────────────────────────────────────────────────── */
         .prompts-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 0.75rem;
+        }
+        @media (min-width: 500px) {
+            .prompts-grid { grid-template-columns: repeat(3, 1fr); }
         }
         .prompts-compact .prompt-card-compact {
             display: flex;
@@ -123,6 +150,8 @@
             gap: 0.75rem;
             padding: 0.75rem 1rem;
         }
+
+        /* ─── Grid Card ──────────────────────────────────────────────────────── */
         .prompt-grid-card {
             position: relative;
             border-radius: 1rem;
@@ -134,83 +163,183 @@
             transition: all 0.2s ease;
         }
         .prompt-grid-card:active { transform: scale(0.97); }
-        .prompt-grid-card .grid-img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
+        .prompt-grid-card .grid-img { width: 100%; height: 100%; object-fit: cover; }
         .prompt-grid-card .grid-overlay {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
+            position: absolute; bottom: 0; left: 0; right: 0;
             background: linear-gradient(transparent, rgba(10,10,15,0.95));
             padding: 2rem 0.75rem 0.75rem;
         }
         .prompt-grid-card .grid-placeholder {
-            width: 100%;
-            height: 100%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2.5rem;
+            width: 100%; height: 100%; display: flex; align-items: center;
+            justify-content: center; font-size: 2.5rem;
         }
-        .gradient-text {
-            background: linear-gradient(135deg, #00d4ff 0%, #a855f7 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
+
+        /* ─── Shimmer ────────────────────────────────────────────────────────── */
         .shimmer-bg {
             background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
             background-size: 200% 100%;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           NEW: Floating Pill Bottom Nav
+           ═══════════════════════════════════════════════════════════════════════ */
+        .bottom-pill-nav {
+            background: rgba(15, 15, 21, 0.88);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(50, 50, 66, 0.5);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04) inset;
+        }
+        .bottom-pill-nav .nav-btn {
+            transition: all 0.25s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .bottom-pill-nav .nav-btn.active {
+            color: #00d4ff;
+        }
+        .bottom-pill-nav .nav-btn.active .nav-icon {
+            background: rgba(0, 212, 255, 0.15);
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           NEW: Expandable Search
+           ═══════════════════════════════════════════════════════════════════════ */
+        .search-wrapper {
+            transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+            padding: 0 1rem;
+        }
+        .search-wrapper.open {
+            max-height: 64px;
+            opacity: 1;
+            padding-top: 0.5rem;
+            padding-bottom: 0.75rem;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           NEW: 3D Card Tilt
+           ═══════════════════════════════════════════════════════════════════════ */
+        .prompt-card {
+            transform-style: preserve-3d;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            backdrop-filter: blur(8px);
+            will-change: transform;
+        }
+        .prompt-card.tilt-active {
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .prompt-card:not(.tilt-active) {
+            transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .prompt-card .card-glow {
+            position: absolute; inset: 0;
+            border-radius: inherit;
+            opacity: 0;
+            background: radial-gradient(circle at var(--glow-x, 50%) var(--glow-y, 50%),
+                rgba(0, 212, 255, 0.12) 0%,
+                transparent 70%);
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        .prompt-card.tilt-active .card-glow {
+            opacity: 1;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           NEW: Bottom Sheet
+           ═══════════════════════════════════════════════════════════════════════ */
+        .bottom-sheet {
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.32,0.72,0,1);
+            will-change: transform;
+        }
+        .bottom-sheet.open {
+            transform: translateY(0);
+        }
+        .bottom-sheet-overlay {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+        .bottom-sheet-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           NEW: Scroll fade for pill rows
+           ═══════════════════════════════════════════════════════════════════════ */
+        .scroll-fade-right {
+            mask-image: linear-gradient(to right, black 75%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to right, black 75%, transparent 100%);
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           NEW: Card hover / press effects
+           ═══════════════════════════════════════════════════════════════════════ */
+        .prompt-card-touch {
+            -webkit-touch-callout: none;
+        }
+
+        /* ═══════════════════════════════════════════════════════════════════════
+           NEW: Modal / Sheet shared
+           ═══════════════════════════════════════════════════════════════════════ */
+        .sheet-handle {
+            width: 36px;
+            height: 4px;
+            border-radius: 2px;
+            background: rgba(255,255,255,0.15);
+            margin: 0 auto;
         }
     </style>
 </head>
 <body class="bg-dark-950 text-white font-sans antialiased">
 
     <!-- API Key Warning -->
-    <div id="api-warning" class="hidden fixed top-0 left-0 right-0 z-50 bg-accent-amber/20 border-b border-accent-amber/30 px-4 py-3">
-        <div class="flex items-center justify-between">
+    <div id="api-warning" class="hidden fixed top-0 left-0 right-0 z-50 bg-accent-amber/20 border-b border-accent-amber/30 px-4 py-3 animate-slide-down">
+        <div class="flex items-center justify-between max-w-lg mx-auto">
             <p class="text-sm text-accent-amber">
                 <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                 </svg>
                 <span id="api-warning-text">Configura tu API key para usar la IA</span>
             </p>
-            <button onclick="showSettingsModal()" class="text-sm font-medium text-accent-amber underline">Configurar</button>
+            <button onclick="showSettingsModal()" class="text-sm font-medium text-accent-amber underline shrink-0 ml-2">Configurar</button>
         </div>
     </div>
 
     <!-- App Container -->
-    <div id="app" class="min-h-screen pb-24">
+    <div id="app" class="min-h-screen" style="padding-bottom: 80px;">
 
-        <!-- Header -->
-        <header class="sticky top-0 z-40 glass border-b border-dark-700">
-            <div class="px-4 py-4">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h1 class="text-xl font-bold tracking-tight">
-                            <span class="gradient-text">PromptVault</span>
-                            <span class="text-accent-cyan text-sm font-normal ml-1">AI</span>
-                        </h1>
-                        <p class="text-xs text-gray-400 mt-0.5" id="prompt-count">Cargando...</p>
+        <!-- ═══ HEADER ═══ -->
+        <header class="sticky top-0 z-40 glass border-b border-dark-700/50">
+            <div class="px-4 py-3">
+                <div class="flex items-center justify-between max-w-lg mx-auto">
+                    <div class="flex items-center gap-3">
+                        <button onclick="toggleSearch()" id="search-toggle-btn" class="p-2 -ml-1 rounded-xl hover:bg-dark-700/50 transition-colors" aria-label="Buscar">
+                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </button>
+                        <div>
+                            <h1 class="text-lg font-bold tracking-tight">
+                                <span class="gradient-text">PromptVault</span>
+                                <span class="text-accent-cyan text-[10px] font-normal ml-0.5">AI</span>
+                            </h1>
+                            <p class="text-[11px] text-gray-500 -mt-0.5" id="prompt-count">Cargando...</p>
+                        </div>
                     </div>
-                    <div class="flex gap-2">
-                        <button onclick="openCategoriesDrawer()" class="p-2.5 rounded-xl bg-dark-700 hover:bg-dark-600 transition-colors" aria-label="Categorías">
-                            <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="openCategoriesDrawer()" class="p-2 rounded-xl hover:bg-dark-700/50 transition-colors" aria-label="Categorías">
+                            <svg class="w-[18px] h-[18px] text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h8M4 18h8"/>
                             </svg>
                         </button>
-                        <button onclick="showSettingsModal()" class="p-2.5 rounded-xl bg-dark-700 hover:bg-dark-600 transition-colors" aria-label="Configuración">
-                            <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <button onclick="showSettingsModal()" class="p-2 rounded-xl hover:bg-dark-700/50 transition-colors" aria-label="Configuración">
+                            <svg class="w-[18px] h-[18px] text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                            </svg>
-                        </button>
-                        <button onclick="showExportModal()" class="p-2.5 rounded-xl bg-dark-700 hover:bg-dark-600 transition-colors" aria-label="Exportar">
-                            <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                             </svg>
                         </button>
                     </div>
@@ -218,134 +347,107 @@
             </div>
         </header>
 
-        <!-- Categories Drawer -->
-        <div id="categories-drawer" class="fixed inset-0 z-50 hidden">
-            <div class="drawer-overlay absolute inset-0" onclick="closeCategoriesDrawer()"></div>
-            <div class="drawer-panel absolute inset-y-0 left-0 w-80 max-w-[85vw] bg-dark-900 border-r border-dark-700 flex flex-col">
-                <div class="px-4 py-4 border-b border-dark-700 flex items-center justify-between">
-                    <h2 class="text-lg font-bold">Categorías</h2>
-                    <button onclick="closeCategoriesDrawer()" class="p-2 rounded-lg hover:bg-dark-700 transition-colors">
-                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <!-- ═══ EXPANDABLE SEARCH ═══ -->
+        <div id="search-wrapper" class="search-wrapper">
+            <div class="max-w-lg mx-auto relative">
+                <div class="relative">
+                    <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Buscar prompts..."
+                        class="w-full bg-dark-800 border border-dark-700 rounded-xl pl-10 pr-10 py-2.5 text-sm placeholder-gray-600 focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 transition-all"
+                        oninput="handleSearch(this.value)">
+                    <button onclick="closeSearch()" id="search-close-btn" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg hover:bg-dark-700 transition-colors hidden">
+                        <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                         </svg>
                     </button>
                 </div>
-                <div class="flex-1 overflow-y-auto p-4" id="categories-drawer-list"></div>
+                <!-- Suggestions Dropdown (same as before, positioned absolutely) -->
+                <div id="suggestions-dropdown" class="hidden absolute z-50 left-0 right-0 mt-1 bg-dark-800 border border-dark-600 rounded-xl shadow-xl overflow-hidden">
+                  <div id="suggestions-list" class="max-h-64 overflow-y-auto"></div>
+                  <div id="suggestions-footer" class="hidden px-3 py-2 border-t border-dark-700 text-xs text-gray-500">
+                    Presiona <kbd class="px-1 py-0.5 rounded bg-dark-700 text-gray-300">ESC</kbd> para cerrar
+                  </div>
+                </div>
             </div>
         </div>
 
-        <!-- Filters Section -->
-        <section class="px-4 py-4 border-b border-dark-800">
-            <!-- Search -->
-            <div class="relative mb-4 z-10">
-                <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-                <input type="text" id="search-input" placeholder="Buscar prompts..."
-                    class="w-full bg-dark-800 border border-dark-700 rounded-xl pl-11 pr-4 py-3 text-sm placeholder-gray-500 focus:border-accent-cyan focus:ring-1 focus:ring-accent-cyan transition-all relative z-10"
-                    oninput="handleSearch(this.value)">
-            </div>
 
-            <!-- Suggestions Dropdown -->
-            <div id="suggestions-dropdown" class="hidden absolute z-50 left-0 right-0 mt-1 bg-dark-800 border border-dark-600 rounded-xl shadow-xl overflow-hidden" style="top: 100%;">
-              <div id="suggestions-list" class="max-h-64 overflow-y-auto"></div>
-              <div id="suggestions-footer" class="hidden px-3 py-2 border-t border-dark-700 text-xs text-gray-500">
-                Presiona <kbd class="px-1 py-0.5 rounded bg-dark-700 text-gray-300">ESC</kbd> para cerrar
-              </div>
-            </div>
+        <!-- ═══ CATEGORY PILLS ═══ -->
+        <section class="pt-3 pb-1">
+            <div class="max-w-lg mx-auto px-4">
+                <div class="flex gap-2 overflow-x-auto hide-scrollbar scroll-fade-right pb-1" id="category-filters">
+                    <button onclick="filterByCategory('all')" class="category-pill px-3.5 py-1.5 rounded-full bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/30 text-sm font-medium whitespace-nowrap active-filter" data-category="all">Todos</button>
+                    <button onclick="filterByCategory('favorites')" class="category-pill px-3.5 py-1.5 rounded-full bg-dark-700/50 text-gray-300 border border-dark-600/50 text-sm font-medium whitespace-nowrap" data-category="favorites">
+                        <svg class="w-3.5 h-3.5 inline -mt-0.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                        Favoritos
+                    </button>
+                    <button onclick="filterByCategory('image')" class="category-pill px-3.5 py-1.5 rounded-full bg-dark-700/50 text-gray-300 border border-dark-600/50 text-sm font-medium whitespace-nowrap" data-category="image">Imagen</button>
+                    <button onclick="filterByCategory('video')" class="category-pill px-3.5 py-1.5 rounded-full bg-dark-700/50 text-gray-300 border border-dark-600/50 text-sm font-medium whitespace-nowrap" data-category="video">Video</button>
+                    <button onclick="filterByCategory('code')" class="category-pill px-3.5 py-1.5 rounded-full bg-dark-700/50 text-gray-300 border border-dark-600/50 text-sm font-medium whitespace-nowrap" data-category="code">Código</button>
+                    <button onclick="filterByCategory('uncategorized')" class="category-pill px-3.5 py-1.5 rounded-full bg-dark-700/50 text-gray-300 border border-dark-600/50 text-sm font-medium whitespace-nowrap" data-category="uncategorized">Otros</button>
+                </div>
 
-            <!-- Collapsible Filters Toggle -->
-            <div class="flex items-center justify-between mb-3">
-                <button onclick="toggleFilters()" id="filters-toggle-btn"
-                    class="flex items-center gap-2 text-sm text-gray-400 hover:text-gray-200 transition-colors">
-                    <svg class="w-4 h-4 transition-transform" id="filters-toggle-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                    </svg>
-                    <span>Filtros avanzados</span>
-                    <span id="active-filters-count" class="hidden px-1.5 py-0.5 rounded-full bg-accent-cyan/20 text-accent-cyan text-xs font-medium"></span>
-                </button>
-                <div class="flex items-center gap-2">
-                    <select id="sort-select" onchange="onSortChange(this.value)" class="bg-dark-800 border border-dark-700 rounded-xl px-2.5 py-1.5 text-xs text-gray-300 focus:border-accent-cyan focus:ring-1 focus:ring-accent-cyan">
-                        <option value="created:desc">Mas recientes</option>
-                        <option value="usage_count:desc">Mas usados</option>
-                        <option value="confidence:desc">Mayor confianza</option>
-                        <option value="title:asc">Alfabetico (A-Z)</option>
-                    </select>
-                    <!-- View Mode Toggle -->
-                    <div class="flex items-center bg-dark-800 rounded-xl p-0.5 border border-dark-700">
-                        <button onclick="setViewMode('cards')" id="view-btn-cards" class="view-mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all" data-mode="cards" title="Tarjetas">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                        </button>
-                        <button onclick="setViewMode('compact')" id="view-btn-compact" class="view-mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all" data-mode="compact" title="Compacto">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
-                        </button>
-                        <button onclick="setViewMode('grid')" id="view-btn-grid" class="view-mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all" data-mode="grid" title="Cuadrícula">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
-                        </button>
-                    </div>
-                    <button onclick="clearAllFilters()" class="text-xs text-gray-500 hover:text-gray-300">Limpiar</button>
+                <!-- Intention Pills (secondary, less prominent) -->
+                <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1 mt-1.5" id="intention-filters">
+                    <button onclick="filterByIntention('create')" class="intention-pill px-2.5 py-1 rounded-full bg-emerald-500/8 text-emerald-400/80 border border-emerald-500/15 text-[11px] font-medium whitespace-nowrap" data-intention="create">+ Crear</button>
+                    <button onclick="filterByIntention('modify')" class="intention-pill px-2.5 py-1 rounded-full bg-amber-500/8 text-amber-400/80 border border-amber-500/15 text-[11px] font-medium whitespace-nowrap" data-intention="modify">+ Modificar</button>
+                    <button onclick="filterByIntention('improve')" class="intention-pill px-2.5 py-1 rounded-full bg-cyan-500/8 text-cyan-400/80 border border-cyan-500/15 text-[11px] font-medium whitespace-nowrap" data-intention="improve">+ Mejorar</button>
+                    <button onclick="filterByIntention('restyle')" class="intention-pill px-2.5 py-1 rounded-full bg-purple-500/8 text-purple-400/80 border border-purple-500/15 text-[11px] font-medium whitespace-nowrap" data-intention="restyle">+ Estilo</button>
+                    <button onclick="filterByIntention('restore')" class="intention-pill px-2.5 py-1 rounded-full bg-orange-500/8 text-orange-400/80 border border-orange-500/15 text-[11px] font-medium whitespace-nowrap" data-intention="restore">+ Restaurar</button>
+                    <button onclick="filterByIntention('adapt')" class="intention-pill px-2.5 py-1 rounded-full bg-pink-500/8 text-pink-400/80 border border-pink-500/15 text-[11px] font-medium whitespace-nowrap" data-intention="adapt">+ Adaptar</button>
                 </div>
             </div>
-
-            <!-- Collapsible Filters Panel -->
-            <div id="filters-panel" class="hidden mb-4">
-                <div class="grid grid-cols-2 gap-2">
-                    <select id="filter-angle" onchange="applyAtomicFilter('camera_angle', this.value)" class="bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-sm text-gray-300 focus:border-accent-cyan focus:ring-1 focus:ring-accent-cyan">
-                        <option value="">Ángulo</option>
-                        <option value="eye_level">Eye Level</option>
-                        <option value="low_angle">Low Angle</option>
-                        <option value="high_angle">High Angle</option>
-                        <option value="dutch_angle">Dutch Angle</option>
-                        <option value="birds_eye">Bird's Eye</option>
-                        <option value="worms_eye">Worm's Eye</option>
-                    </select>
-                    <select id="filter-timeofday" onchange="applyAtomicFilter('time_of_day', this.value)" class="bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-sm text-gray-300 focus:border-accent-cyan focus:ring-1 focus:ring-accent-cyan">
-                        <option value="">Hora del día</option>
-                        <option value="morning">Morning</option>
-                        <option value="afternoon">Afternoon</option>
-                        <option value="golden_hour">Golden Hour</option>
-                        <option value="sunset">Sunset</option>
-                        <option value="blue_hour">Blue Hour</option>
-                        <option value="night">Night</option>
-                    </select>
-                    <select id="filter-location" onchange="applyAtomicFilter('location', this.value)" class="bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-sm text-gray-300 focus:border-accent-cyan focus:ring-1 focus:ring-accent-cyan">
-                        <option value="">Ubicación</option>
-                        <option value="indoor">Indoor</option>
-                        <option value="outdoor">Outdoor</option>
-                        <option value="studio">Studio</option>
-                    </select>
-                    <select id="filter-lighting" onchange="applyAtomicFilter('lighting_source', this.value)" class="bg-dark-800 border border-dark-700 rounded-xl px-3 py-2 text-sm text-gray-300 focus:border-accent-cyan focus:ring-1 focus:ring-accent-cyan">
-                        <option value="">Iluminación</option>
-                        <option value="natural_sun">Natural Sun</option>
-                        <option value="artificial">Artificial</option>
-                        <option value="mixed">Mixed</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Category Pills -->
-            <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-2" id="category-filters">
-                <button onclick="filterByCategory('all')" class="category-pill px-4 py-2 rounded-full bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/30 text-sm font-medium whitespace-nowrap active-filter" data-category="all">Todos</button>
-                <button onclick="filterByCategory('favorites')" class="category-pill px-4 py-2 rounded-full bg-dark-700 text-gray-300 border border-dark-600 text-sm font-medium whitespace-nowrap" data-category="favorites">❤️ Favoritos</button>
-                <button onclick="filterByCategory('image')" class="category-pill px-4 py-2 rounded-full bg-dark-700 text-gray-300 border border-dark-600 text-sm font-medium whitespace-nowrap" data-category="image">Imagen</button>
-                <button onclick="filterByCategory('video')" class="category-pill px-4 py-2 rounded-full bg-dark-700 text-gray-300 border border-dark-600 text-sm font-medium whitespace-nowrap" data-category="video">Video</button>
-                <button onclick="filterByCategory('code')" class="category-pill px-4 py-2 rounded-full bg-dark-700 text-gray-300 border border-dark-600 text-sm font-medium whitespace-nowrap" data-category="code">Código</button>
-                <button onclick="filterByCategory('uncategorized')" class="category-pill px-4 py-2 rounded-full bg-dark-700 text-gray-300 border border-dark-600 text-sm font-medium whitespace-nowrap" data-category="uncategorized">Otros</button>
-            </div>
-
-            <!-- Intention Pills -->
-            <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-2" id="intention-filters">
-                <button onclick="filterByIntention('create')" class="intention-pill px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-medium whitespace-nowrap" data-intention="create">+ Crear</button>
-                <button onclick="filterByIntention('modify')" class="intention-pill px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-xs font-medium whitespace-nowrap" data-intention="modify">+ Modificar</button>
-                <button onclick="filterByIntention('improve')" class="intention-pill px-3 py-1.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 text-xs font-medium whitespace-nowrap" data-intention="improve">+ Mejorar</button>
-                <button onclick="filterByIntention('restyle')" class="intention-pill px-3 py-1.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs font-medium whitespace-nowrap" data-intention="restyle">+ Estilo</button>
-                <button onclick="filterByIntention('restore')" class="intention-pill px-3 py-1.5 rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20 text-xs font-medium whitespace-nowrap" data-intention="restore">+ Restaurar</button>
-                <button onclick="filterByIntention('adapt')" class="intention-pill px-3 py-1.5 rounded-full bg-pink-500/10 text-pink-400 border border-pink-500/20 text-xs font-medium whitespace-nowrap" data-intention="adapt">+ Adaptar</button>
-            </div>
-
-            <!-- Active Filters -->
-            <div id="active-filters" class="flex flex-wrap gap-2 mt-3 hidden"></div>
         </section>
+
+        <!-- ═══ TOOLBAR ═══ -->
+        <section class="px-4 pb-1">
+            <div class="max-w-lg mx-auto">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <button onclick="openFilterSheet()" id="filters-toggle-btn"
+                            class="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-300 transition-colors">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+                            </svg>
+                            <span>Filtros</span>
+                            <span id="active-filters-count" class="hidden px-1 py-0.5 rounded-full bg-accent-cyan/20 text-accent-cyan text-[10px] font-medium leading-none"></span>
+                        </button>
+                        <button onclick="clearAllFilters()" class="text-[11px] text-gray-600 hover:text-gray-400 transition-colors">Limpiar</button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <select id="sort-select" onchange="onSortChange(this.value)" class="bg-dark-800/50 border border-dark-700/50 rounded-lg px-2 py-1 text-[11px] text-gray-400 focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30">
+                            <option value="created:desc">Recientes</option>
+                            <option value="usage_count:desc">Usados</option>
+                            <option value="confidence:desc">Confianza</option>
+                            <option value="title:asc">A-Z</option>
+                        </select>
+                        <div class="flex items-center bg-dark-800/50 rounded-lg p-0.5 border border-dark-700/50">
+                            <button onclick="setViewMode('cards')" id="view-btn-cards" class="view-mode-btn px-2 py-1.5 rounded-md text-[11px] font-medium transition-all" data-mode="cards" title="Tarjetas">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                            </button>
+                            <button onclick="setViewMode('compact')" id="view-btn-compact" class="view-mode-btn px-2 py-1.5 rounded-md text-[11px] font-medium transition-all" data-mode="compact" title="Compacto">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+                            </button>
+                            <button onclick="setViewMode('grid')" id="view-btn-grid" class="view-mode-btn px-2 py-1.5 rounded-md text-[11px] font-medium transition-all" data-mode="grid" title="Cuadrícula">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10 0a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ═══ ACTIVE FILTERS ═══ -->
+        <section class="px-4 pt-1">
+            <div class="max-w-lg mx-auto">
+                <div id="active-filters" class="flex flex-wrap gap-1.5 hidden"></div>
+            </div>
+        </section>
+
+        <!-- Hidden: inline filters panel (kept for JS compat, moved to bottom sheet) -->
+        <div id="filters-panel" class="hidden"></div>
 
         <!-- Frequent Prompts Bar -->
         <section id="frequent-prompts-section" class="px-4 pt-2 pb-1 hidden">
@@ -384,8 +486,26 @@
 
     </div>
 
+    <!-- Categories Drawer (slide-in) -->
+    <div id="categories-drawer" class="fixed inset-0 z-50 hidden">
+        <div class="drawer-overlay absolute inset-0" onclick="closeCategoriesDrawer()"></div>
+        <div class="drawer-panel absolute top-0 left-0 bottom-0 w-80 max-w-[85vw] bg-dark-900 shadow-2xl z-10 overflow-y-auto">
+            <div class="sticky top-0 bg-dark-900 border-b border-dark-700 px-4 py-4 z-10">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold">Categorías</h2>
+                    <button onclick="closeCategoriesDrawer()" class="p-2 rounded-full bg-dark-800 text-gray-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div id="categories-drawer-list" class="px-4 py-4"></div>
+        </div>
+    </div>
+
     <!-- Floating Action Button -->
-    <button id="main-fab" class="fixed right-4 bottom-24 w-14 h-14 rounded-full bg-gradient-to-r from-accent-cyan to-accent-purple shadow-lg shadow-accent-cyan/25 flex items-center justify-center transform transition-transform active:scale-90 z-40">
+    <button id="main-fab" class="fixed right-5 bottom-24 w-13 h-13 rounded-full bg-gradient-to-r from-accent-cyan to-accent-purple shadow-lg shadow-accent-cyan/25 flex items-center justify-center transform transition-transform active:scale-90 z-40">
         <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/>
         </svg>
@@ -414,30 +534,104 @@
         });
     </script>
 
-    <!-- Bottom Navigation -->
-    <nav class="fixed bottom-0 left-0 right-0 glass border-t border-dark-700 z-40">
-        <div class="flex items-center justify-around py-3">
-            <button onclick="showView('home')" class="flex flex-col items-center gap-1 px-6 py-1 text-accent-cyan nav-btn" data-view="home">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <!-- Floating Pill Navigation -->
+    <nav class="bottom-pill-nav fixed left-1/2 -translate-x-1/2 bottom-4 z-40 flex items-center gap-1 px-2 py-1.5 rounded-2xl">
+        <button onclick="showView('home')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-xl text-accent-cyan active" data-view="home">
+            <span class="nav-icon flex items-center justify-center w-8 h-8 rounded-xl bg-accent-cyan/15">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
                 </svg>
-                <span class="text-[10px] font-medium">Inicio</span>
-            </button>
-            <button onclick="showView('categories')" class="flex flex-col items-center gap-1 px-6 py-1 text-gray-500 nav-btn" data-view="categories">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            </span>
+            <span class="text-[11px] font-medium whitespace-nowrap">Inicio</span>
+        </button>
+        <button onclick="showView('categories')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-xl text-gray-400" data-view="categories">
+            <span class="nav-icon flex items-center justify-center w-8 h-8 rounded-xl">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"/>
                 </svg>
-                <span class="text-[10px] font-medium">Categorías</span>
-            </button>
-            <button onclick="showImportModal()" class="flex flex-col items-center gap-1 px-6 py-1 text-gray-500 nav-btn" data-view="import">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            </span>
+            <span class="text-[11px] font-medium whitespace-nowrap">Categorías</span>
+        </button>
+        <button onclick="showImportModal()" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-xl text-gray-400" data-view="import">
+            <span class="nav-icon flex items-center justify-center w-8 h-8 rounded-xl">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                 </svg>
-                <span class="text-[10px] font-medium">Importar</span>
+            </span>
+            <span class="text-[11px] font-medium whitespace-nowrap">Importar</span>
+        </button>
+    </nav>
+
+    <!-- Filter Bottom Sheet -->
+    <div id="filter-sheet-overlay" class="bottom-sheet-overlay fixed inset-0 z-50" onclick="closeFilterSheet()">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+    </div>
+    <div id="filter-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 z-50 bg-dark-900 rounded-t-3xl max-h-[75vh] overflow-y-auto" style="box-shadow: 0 -8px 40px rgba(0,0,0,0.4);">
+        <div class="sticky top-0 bg-dark-900 px-4 pt-3 pb-2 rounded-t-3xl z-10 border-b border-dark-700/50">
+            <div class="flex justify-center mb-3">
+                <div class="sheet-handle"></div>
+            </div>
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold">Filtros Avanzados</h3>
+                <button onclick="closeFilterSheet()" class="p-1.5 rounded-lg bg-dark-800 text-gray-400 hover:bg-dark-700 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="px-4 pb-8 space-y-5 pt-4">
+            <div>
+                <label class="block text-xs font-medium text-gray-400 mb-2 uppercase tracking-wider">Ángulo de cámara</label>
+                <select id="filter-angle" onchange="applyAtomicFilter('camera_angle', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 transition-all appearance-none text-gray-200">
+                    <option value="" class="bg-dark-900">Cualquiera</option>
+                    <option value="eye_level">Eye Level</option>
+                    <option value="low_angle">Low Angle</option>
+                    <option value="high_angle">High Angle</option>
+                    <option value="dutch_angle">Dutch Angle</option>
+                    <option value="birds_eye">Bird's Eye</option>
+                    <option value="worms_eye">Worm's Eye</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-400 mb-2 uppercase tracking-wider">Hora del día</label>
+                <select id="filter-timeofday" onchange="applyAtomicFilter('time_of_day', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 transition-all appearance-none text-gray-200">
+                    <option value="" class="bg-dark-900">Cualquiera</option>
+                    <option value="morning">Mañana</option>
+                    <option value="afternoon">Tarde</option>
+                    <option value="golden_hour">Golden Hour</option>
+                    <option value="sunset">Atardecer</option>
+                    <option value="blue_hour">Blue Hour</option>
+                    <option value="night">Noche</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-400 mb-2 uppercase tracking-wider">Ubicación</label>
+                <select id="filter-location" onchange="applyAtomicFilter('location', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 transition-all appearance-none text-gray-200">
+                    <option value="" class="bg-dark-900">Cualquiera</option>
+                    <option value="indoor">Interior</option>
+                    <option value="outdoor">Exterior</option>
+                    <option value="studio">Estudio</option>
+                    <option value="underwater">Subacuático</option>
+                    <option value="space">Espacio</option>
+                    <option value="virtual">Virtual</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-400 mb-2 uppercase tracking-wider">Fuente de luz</label>
+                <select id="filter-lighting" onchange="applyAtomicFilter('lighting_source', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 transition-all appearance-none text-gray-200">
+                    <option value="" class="bg-dark-900">Cualquiera</option>
+                    <option value="natural_sun">Sol natural</option>
+                    <option value="artificial">Artificial</option>
+                    <option value="mixed">Mixta</option>
+                    <option value="none">Sin luz</option>
+                </select>
+            </div>
+            <button onclick="clearAllFilters(); closeFilterSheet();" class="w-full py-3 rounded-xl bg-dark-700 text-gray-300 font-medium hover:bg-dark-600 transition-colors text-sm">
+                Limpiar todos los filtros
             </button>
         </div>
-        <div class="h-safe-area-inset-bottom bg-dark-950"></div>
-    </nav>
+    </div>
 
     <!-- Add/Edit Prompt Modal -->
     <div id="prompt-modal" class="fixed inset-0 z-50 hidden">
@@ -2129,10 +2323,7 @@ PROMPT TO ANALYZE:
 
         // ─── Filters ─────────────────────────────────────────────────────────────────
         function toggleFilters() {
-            const panel = document.getElementById('filters-panel');
-            const icon = document.getElementById('filters-toggle-icon');
-            panel.classList.toggle('hidden');
-            icon.classList.toggle('rotate-180');
+            openFilterSheet();
         }
 
         function filterByIntention(intention) {
@@ -2474,6 +2665,7 @@ PROMPT TO ANALYZE:
             // Default: cards view
             return `
                 <div onclick="viewPrompt('${prompt.id}')" class="prompt-card bg-dark-800/80 rounded-2xl p-4 mb-3 border border-dark-700/50 cursor-pointer relative overflow-hidden hover:border-dark-600 hover:shadow-lg hover:shadow-black/20 hover:-translate-y-0.5">
+                    <div class="card-glow"></div>
                     <div class="absolute top-0 left-0 w-1 h-full ${prompt.confidence >= 0.7 ? 'bg-accent-emerald' : prompt.confidence >= 0.4 ? 'bg-accent-amber' : 'bg-red-500'}"></div>
                     ${intention ? `
                     <div class="absolute top-3 right-3">
@@ -2810,6 +3002,107 @@ PROMPT TO ANALYZE:
                 showToast('Error: ' + e.message);
             }
         }
+
+        // ─── Nav / Search / Filter Sheet ─────────────────────────────────────────────
+        function showView(view) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active', 'text-accent-cyan');
+                btn.classList.add('text-gray-400');
+                const icon = btn.querySelector('.nav-icon');
+                if (icon) icon.classList.remove('bg-accent-cyan/15');
+            });
+            const activeBtn = document.querySelector(`[data-view="${view}"]`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-gray-400');
+                activeBtn.classList.add('active', 'text-accent-cyan');
+                const icon = activeBtn.querySelector('.nav-icon');
+                if (icon) icon.classList.add('bg-accent-cyan/15');
+            }
+            if (view === 'categories') {
+                openCategoriesDrawer();
+            }
+        }
+
+        function toggleSearch() {
+            const wrapper = document.getElementById('search-wrapper');
+            const closeBtn = document.getElementById('search-close-btn');
+            const input = document.getElementById('search-input');
+            wrapper.classList.toggle('open');
+            if (wrapper.classList.contains('open')) {
+                closeBtn.classList.remove('hidden');
+                setTimeout(() => input.focus(), 350);
+            } else {
+                closeBtn.classList.add('hidden');
+                input.value = '';
+                exitSearchMode();
+                document.getElementById('suggestions-dropdown').classList.add('hidden');
+            }
+        }
+
+        function closeSearch() {
+            const wrapper = document.getElementById('search-wrapper');
+            const closeBtn = document.getElementById('search-close-btn');
+            const input = document.getElementById('search-input');
+            wrapper.classList.remove('open');
+            closeBtn.classList.add('hidden');
+            input.value = '';
+            exitSearchMode();
+            document.getElementById('suggestions-dropdown').classList.add('hidden');
+        }
+
+        function openFilterSheet() {
+            document.getElementById('filter-sheet-overlay').classList.add('open');
+            document.getElementById('filter-sheet').classList.add('open');
+        }
+
+        function closeFilterSheet() {
+            document.getElementById('filter-sheet-overlay').classList.remove('open');
+            document.getElementById('filter-sheet').classList.remove('open');
+        }
+
+        // ─── 3D Card Tilt (touch devices) ───────────────────────────────────────────
+        document.addEventListener('touchstart', function(e) {
+            const card = e.target.closest('.prompt-card');
+            if (!card) return;
+            const rect = card.getBoundingClientRect();
+            const touch = e.touches[0];
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = ((y - centerY) / centerY) * -6;
+            const rotateY = ((x - centerX) / centerX) * 6;
+            card.style.setProperty('--glow-x', `${(x / rect.width) * 100}%`);
+            card.style.setProperty('--glow-y', `${(y / rect.height) * 100}%`);
+            card.classList.add('tilt-active');
+            card.style.transform = `perspective(600px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(4px) scale(1.01)`;
+            card.style.boxShadow = `0 16px 48px rgba(0,0,0,0.5), ${(x - centerX) / 10}px ${(y - centerY) / 10}px 24px rgba(0,212,255,0.06)`;
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function(e) {
+            const card = e.target.closest('.prompt-card');
+            if (!card) return;
+            const rect = card.getBoundingClientRect();
+            const touch = e.touches[0];
+            const x = touch.clientX - rect.left;
+            const y = touch.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = ((y - centerY) / centerY) * -6;
+            const rotateY = ((x - centerX) / centerX) * 6;
+            card.style.setProperty('--glow-x', `${(x / rect.width) * 100}%`);
+            card.style.setProperty('--glow-y', `${(y / rect.height) * 100}%`);
+            card.style.transform = `perspective(600px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(4px) scale(1.01)`;
+            card.style.boxShadow = `0 16px 48px rgba(0,0,0,0.5), ${(x - centerX) / 10}px ${(y - centerY) / 10}px 24px rgba(0,212,255,0.06)`;
+        }, { passive: true });
+
+        document.addEventListener('touchend', function(e) {
+            const card = e.target.closest('.prompt-card');
+            if (!card) return;
+            card.classList.remove('tilt-active');
+            card.style.transform = '';
+            card.style.boxShadow = '';
+        }, { passive: true });
 
         // ─── Utilities ────────────────────────────────────────────────────────────────
         function escapeHtml(text) {
