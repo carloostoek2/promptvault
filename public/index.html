@@ -247,27 +247,6 @@
         }
 
         /* ═══════════════════════════════════════════════════════════════════════
-           NEW: Bottom Sheet
-           ═══════════════════════════════════════════════════════════════════════ */
-        .bottom-sheet {
-            transform: translateY(100%);
-            transition: transform 0.35s cubic-bezier(0.32,0.72,0,1);
-            will-change: transform;
-        }
-        .bottom-sheet.open {
-            transform: translateY(0);
-        }
-        .bottom-sheet-overlay {
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            pointer-events: none;
-        }
-        .bottom-sheet-overlay.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        /* ═══════════════════════════════════════════════════════════════════════
            NEW: Scroll fade for pill rows
            ═══════════════════════════════════════════════════════════════════════ */
         .scroll-fade-right {
@@ -285,13 +264,6 @@
         /* ═══════════════════════════════════════════════════════════════════════
            NEW: Modal / Sheet shared
            ═══════════════════════════════════════════════════════════════════════ */
-        .sheet-handle {
-            width: 36px;
-            height: 4px;
-            border-radius: 2px;
-            background: rgba(255,255,255,0.15);
-            margin: 0 auto;
-        }
     </style>
 </head>
 <body class="bg-dark-950 text-white font-sans antialiased">
@@ -316,10 +288,15 @@
         <header class="sticky top-0 z-40 glass border-b border-dark-700/50">
             <div class="px-4 py-3">
                 <div class="flex items-center justify-between max-w-lg mx-auto">
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2">
                         <button onclick="toggleSearch()" id="search-toggle-btn" class="p-2 -ml-1 rounded-xl hover:bg-dark-700/50 transition-colors" aria-label="Buscar">
                             <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </button>
+                        <button onclick="toggleFavorites()" id="fav-toggle-btn" class="p-2 rounded-xl hover:bg-dark-700/50 transition-colors" aria-label="Favoritos">
+                            <svg id="fav-icon" class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                             </svg>
                         </button>
                         <div>
@@ -331,11 +308,6 @@
                         </div>
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <button onclick="openCategoriesDrawer()" class="p-2 rounded-xl hover:bg-dark-700/50 transition-colors" aria-label="Categorías">
-                            <svg class="w-[18px] h-[18px] text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h8M4 18h8"/>
-                            </svg>
-                        </button>
                         <button onclick="showSettingsModal()" class="p-2 rounded-xl hover:bg-dark-700/50 transition-colors" aria-label="Configuración">
                             <svg class="w-[18px] h-[18px] text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
@@ -374,23 +346,10 @@
         </div>
 
 
-        <!-- ═══ CATEGORY PILLS ═══ -->
+        <!-- ═══ INTENTION PILLS ═══ -->
         <section class="pt-3 pb-1">
             <div class="max-w-lg mx-auto px-4">
-                <div class="flex gap-2 overflow-x-auto hide-scrollbar scroll-fade-right pb-1" id="category-filters">
-                    <button onclick="filterByCategory('all')" class="category-pill px-3.5 py-1.5 rounded-full bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/30 text-sm font-medium whitespace-nowrap active-filter" data-category="all">Todos</button>
-                    <button onclick="filterByCategory('favorites')" class="category-pill px-3.5 py-1.5 rounded-full bg-dark-700/50 text-gray-300 border border-dark-600/50 text-sm font-medium whitespace-nowrap" data-category="favorites">
-                        <svg class="w-3.5 h-3.5 inline -mt-0.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-                        Favoritos
-                    </button>
-                    <button onclick="filterByCategory('image')" class="category-pill px-3.5 py-1.5 rounded-full bg-dark-700/50 text-gray-300 border border-dark-600/50 text-sm font-medium whitespace-nowrap" data-category="image">Imagen</button>
-                    <button onclick="filterByCategory('video')" class="category-pill px-3.5 py-1.5 rounded-full bg-dark-700/50 text-gray-300 border border-dark-600/50 text-sm font-medium whitespace-nowrap" data-category="video">Video</button>
-                    <button onclick="filterByCategory('code')" class="category-pill px-3.5 py-1.5 rounded-full bg-dark-700/50 text-gray-300 border border-dark-600/50 text-sm font-medium whitespace-nowrap" data-category="code">Código</button>
-                    <button onclick="filterByCategory('uncategorized')" class="category-pill px-3.5 py-1.5 rounded-full bg-dark-700/50 text-gray-300 border border-dark-600/50 text-sm font-medium whitespace-nowrap" data-category="uncategorized">Otros</button>
-                </div>
-
-                <!-- Intention Pills (secondary, less prominent) -->
-                <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1 mt-1.5" id="intention-filters">
+                <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1" id="intention-filters">
                     <button onclick="filterByIntention('create')" class="intention-pill px-2.5 py-1 rounded-full bg-emerald-500/8 text-emerald-400/80 border border-emerald-500/15 text-[11px] font-medium whitespace-nowrap" data-intention="create">+ Crear</button>
                     <button onclick="filterByIntention('modify')" class="intention-pill px-2.5 py-1 rounded-full bg-amber-500/8 text-amber-400/80 border border-amber-500/15 text-[11px] font-medium whitespace-nowrap" data-intention="modify">+ Modificar</button>
                     <button onclick="filterByIntention('improve')" class="intention-pill px-2.5 py-1 rounded-full bg-cyan-500/8 text-cyan-400/80 border border-cyan-500/15 text-[11px] font-medium whitespace-nowrap" data-intention="improve">+ Mejorar</button>
@@ -404,18 +363,7 @@
         <!-- ═══ TOOLBAR ═══ -->
         <section class="px-4 pb-1">
             <div class="max-w-lg mx-auto">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <button onclick="openFilterSheet()" id="filters-toggle-btn"
-                            class="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-300 transition-colors">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
-                            </svg>
-                            <span>Filtros</span>
-                            <span id="active-filters-count" class="hidden px-1 py-0.5 rounded-full bg-accent-cyan/20 text-accent-cyan text-[10px] font-medium leading-none"></span>
-                        </button>
-                        <button onclick="clearAllFilters()" class="text-[11px] text-gray-600 hover:text-gray-400 transition-colors">Limpiar</button>
-                    </div>
+                <div class="flex items-center justify-end">
                     <div class="flex items-center gap-1.5">
                         <select id="sort-select" onchange="onSortChange(this.value)" class="bg-dark-800/50 border border-dark-700/50 rounded-lg px-2 py-1 text-[11px] text-gray-400 focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30">
                             <option value="created:desc">Recientes</option>
@@ -446,14 +394,6 @@
             </div>
         </section>
 
-        <!-- Hidden: inline filters panel (kept for JS compat, moved to bottom sheet) -->
-        <div id="filters-panel" class="hidden"></div>
-
-        <!-- Frequent Prompts Bar -->
-        <section id="frequent-prompts-section" class="px-4 pt-2 pb-1 hidden">
-            <h3 class="text-[11px] font-semibold text-gray-500 uppercase tracking-widest mb-2">Frecuentes</h3>
-            <div id="frequent-prompts-list" class="flex gap-2 overflow-x-auto hide-scrollbar pb-1"></div>
-        </section>
 
         <!-- Prompts List -->
         <main class="px-4 py-4" id="prompts-container"></main>
@@ -492,7 +432,7 @@
         <div class="drawer-panel absolute top-0 left-0 bottom-0 w-80 max-w-[85vw] bg-dark-900 shadow-2xl z-10 overflow-y-auto">
             <div class="sticky top-0 bg-dark-900 border-b border-dark-700 px-4 py-4 z-10">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-bold">Categorías</h2>
+                    <h2 class="text-lg font-bold">PromptVault</h2>
                     <button onclick="closeCategoriesDrawer()" class="p-2 rounded-full bg-dark-800 text-gray-400">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -562,76 +502,6 @@
         </button>
     </nav>
 
-    <!-- Filter Bottom Sheet -->
-    <div id="filter-sheet-overlay" class="bottom-sheet-overlay fixed inset-0 z-50" onclick="closeFilterSheet()">
-        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
-    </div>
-    <div id="filter-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 z-50 bg-dark-900 rounded-t-3xl max-h-[75vh] overflow-y-auto" style="box-shadow: 0 -8px 40px rgba(0,0,0,0.4);">
-        <div class="sticky top-0 bg-dark-900 px-4 pt-3 pb-2 rounded-t-3xl z-10 border-b border-dark-700/50">
-            <div class="flex justify-center mb-3">
-                <div class="sheet-handle"></div>
-            </div>
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold">Filtros Avanzados</h3>
-                <button onclick="closeFilterSheet()" class="p-1.5 rounded-lg bg-dark-800 text-gray-400 hover:bg-dark-700 transition-colors">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-        </div>
-        <div class="px-4 pb-8 space-y-5 pt-4">
-            <div>
-                <label class="block text-xs font-medium text-gray-400 mb-2 uppercase tracking-wider">Ángulo de cámara</label>
-                <select id="filter-angle" onchange="applyAtomicFilter('camera_angle', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 transition-all appearance-none text-gray-200">
-                    <option value="" class="bg-dark-900">Cualquiera</option>
-                    <option value="eye_level">Eye Level</option>
-                    <option value="low_angle">Low Angle</option>
-                    <option value="high_angle">High Angle</option>
-                    <option value="dutch_angle">Dutch Angle</option>
-                    <option value="birds_eye">Bird's Eye</option>
-                    <option value="worms_eye">Worm's Eye</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-medium text-gray-400 mb-2 uppercase tracking-wider">Hora del día</label>
-                <select id="filter-timeofday" onchange="applyAtomicFilter('time_of_day', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 transition-all appearance-none text-gray-200">
-                    <option value="" class="bg-dark-900">Cualquiera</option>
-                    <option value="morning">Mañana</option>
-                    <option value="afternoon">Tarde</option>
-                    <option value="golden_hour">Golden Hour</option>
-                    <option value="sunset">Atardecer</option>
-                    <option value="blue_hour">Blue Hour</option>
-                    <option value="night">Noche</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-medium text-gray-400 mb-2 uppercase tracking-wider">Ubicación</label>
-                <select id="filter-location" onchange="applyAtomicFilter('location', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 transition-all appearance-none text-gray-200">
-                    <option value="" class="bg-dark-900">Cualquiera</option>
-                    <option value="indoor">Interior</option>
-                    <option value="outdoor">Exterior</option>
-                    <option value="studio">Estudio</option>
-                    <option value="underwater">Subacuático</option>
-                    <option value="space">Espacio</option>
-                    <option value="virtual">Virtual</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs font-medium text-gray-400 mb-2 uppercase tracking-wider">Fuente de luz</label>
-                <select id="filter-lighting" onchange="applyAtomicFilter('lighting_source', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-4 py-3 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 transition-all appearance-none text-gray-200">
-                    <option value="" class="bg-dark-900">Cualquiera</option>
-                    <option value="natural_sun">Sol natural</option>
-                    <option value="artificial">Artificial</option>
-                    <option value="mixed">Mixta</option>
-                    <option value="none">Sin luz</option>
-                </select>
-            </div>
-            <button onclick="clearAllFilters(); closeFilterSheet();" class="w-full py-3 rounded-xl bg-dark-700 text-gray-300 font-medium hover:bg-dark-600 transition-colors text-sm">
-                Limpiar todos los filtros
-            </button>
-        </div>
-    </div>
 
     <!-- Add/Edit Prompt Modal -->
     <div id="prompt-modal" class="fixed inset-0 z-50 hidden">
@@ -1075,6 +945,7 @@
         let frequentPrompts = [];
         let currentPromptIndex = -1;
         let currentFilteredPrompts = [];
+        let sidebarState = { topExpanded: true };
         let workflows = [];
         let currentWorkflow = null;
         let workflowNavContext = null;
@@ -1191,33 +1062,17 @@
             try {
                 const data = await apiGet(`/api/prompts?sort=usage_count&order=desc&limit=8`);
                 frequentPrompts = (data.prompts || []).filter(p => (p.usage_count || 0) > 0);
-                renderFrequentPrompts();
             } catch (e) {
                 console.error('Error cargando frecuentes:', e);
             }
         }
 
-        function renderFrequentPrompts() {
-            const section = document.getElementById('frequent-prompts-section');
-            const list = document.getElementById('frequent-prompts-list');
-            if (!section || !list) return;
-
-            if (!frequentPrompts.length) {
-                section.classList.add('hidden');
-                return;
+        function toggleSidebarSection(section) {
+            sidebarState[section] = !sidebarState[section];
+            const drawer = document.getElementById('categories-drawer');
+            if (!drawer.classList.contains('hidden')) {
+                showCategoriesDrawer();
             }
-
-            section.classList.remove('hidden');
-            list.innerHTML = frequentPrompts.map(p => {
-                const cfg = CATEGORY_CONFIG[p.type] || CATEGORY_CONFIG.uncategorized;
-                return `
-                    <div onclick="viewPrompt('${p.id}')" class="flex-shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-dark-800 border border-dark-700 cursor-pointer hover:border-dark-600 active:scale-95 transition-all">
-                        <span class="text-sm">${cfg.icon}</span>
-                        <span class="text-sm font-medium text-gray-200 whitespace-nowrap max-w-[140px] truncate">${escapeHtml(p.title)}</span>
-                        <span class="text-[10px] text-gray-500">${p.usage_count}</span>
-                    </div>
-                `;
-            }).join('');
         }
 
         function showLoadingMore() {
@@ -2322,8 +2177,19 @@ PROMPT TO ANALYZE:
         }
 
         // ─── Filters ─────────────────────────────────────────────────────────────────
-        function toggleFilters() {
-            openFilterSheet();
+        function toggleFavorites() {
+            const category = currentFilter.category === 'favorites' ? 'all' : 'favorites';
+            filterByCategory(category);
+            const favIcon = document.getElementById('fav-icon');
+            if (category === 'favorites') {
+                favIcon.classList.add('text-red-400');
+                favIcon.classList.remove('text-gray-400');
+                favIcon.setAttribute('fill', 'currentColor');
+            } else {
+                favIcon.classList.remove('text-red-400');
+                favIcon.classList.add('text-gray-400');
+                favIcon.setAttribute('fill', 'none');
+            }
         }
 
         function filterByIntention(intention) {
@@ -2333,7 +2199,6 @@ PROMPT TO ANALYZE:
                 btn.classList.toggle('active-filter', active);
             });
             applyFiltersAndRender();
-            updateFiltersCount();
         }
 
         // ─── View Mode ────────────────────────────────────────────────────────────────
@@ -2378,25 +2243,17 @@ PROMPT TO ANALYZE:
             document.getElementById('search-input').value = '';
             isSearchMode = false;
             searchQuery = '';
-            document.getElementById('filter-angle').value = '';
-            document.getElementById('filter-timeofday').value = '';
-            document.getElementById('filter-location').value = '';
-            document.getElementById('filter-lighting').value = '';
             document.querySelectorAll('.intention-pill').forEach(btn => btn.classList.remove('active-filter'));
-            document.querySelectorAll('.category-pill').forEach(btn => {
-                const active = btn.dataset.category === 'all';
-                btn.classList.toggle('bg-accent-cyan/20', active);
-                btn.classList.toggle('text-accent-cyan', active);
-                btn.classList.toggle('border-accent-cyan/30', active);
-                btn.classList.toggle('bg-dark-700', !active);
-                btn.classList.toggle('text-gray-300', !active);
-                btn.classList.toggle('border-dark-600', !active);
-            });
+            // Reset heart icon
+            const favIcon = document.getElementById('fav-icon');
+            if (favIcon) {
+                favIcon.classList.remove('text-red-400');
+                favIcon.classList.add('text-gray-400');
+                favIcon.setAttribute('fill', 'none');
+            }
             document.getElementById('active-filters').classList.add('hidden');
             document.getElementById('suggestions-dropdown').classList.add('hidden');
-            document.getElementById('filters-panel').classList.add('hidden');
             applyFiltersAndRender();
-            updateFiltersCount();
         }
 
         function applyFiltersAndRender() {
@@ -2407,15 +2264,6 @@ PROMPT TO ANALYZE:
         function filterByCategory(category) {
             currentFilter.category   = category;
             currentFilter.subcategory = null;
-            document.querySelectorAll('.category-pill').forEach(btn => {
-                const active = btn.dataset.category === category;
-                btn.classList.toggle('bg-accent-cyan/20', active);
-                btn.classList.toggle('text-accent-cyan', active);
-                btn.classList.toggle('border-accent-cyan/30', active);
-                btn.classList.toggle('bg-dark-700', !active);
-                btn.classList.toggle('text-gray-300', !active);
-                btn.classList.toggle('border-dark-600', !active);
-            });
             renderActiveFilters();
             renderPrompts();
         }
@@ -2529,18 +2377,6 @@ PROMPT TO ANALYZE:
             currentFilter[field] = value;
             renderActiveFilters();
             renderPrompts();
-            updateFiltersCount();
-        }
-
-        function updateFiltersCount() {
-            const count = [currentFilter.camera_angle, currentFilter.time_of_day, currentFilter.location, currentFilter.lighting_source, currentFilter.intention].filter(Boolean).length;
-            const badge = document.getElementById('active-filters-count');
-            if (count > 0) {
-                badge.textContent = count;
-                badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
         }
 
         function renderActiveFilters() {
@@ -2575,11 +2411,6 @@ PROMPT TO ANALYZE:
                 currentFilter.intention = null;
                 document.querySelectorAll('.intention-pill').forEach(btn => btn.classList.remove('active-filter'));
             }
-            // Reset selects
-            document.getElementById('filter-angle').value = '';
-            document.getElementById('filter-timeofday').value = '';
-            document.getElementById('filter-location').value = '';
-            document.getElementById('filter-lighting').value = '';
             renderActiveFilters();
             renderPrompts();
         }
@@ -2839,13 +2670,46 @@ PROMPT TO ANALYZE:
             const allTags = {};
             prompts.forEach(p => (p.tags || []).forEach(tag => { allTags[tag] = (allTags[tag] || 0) + 1; }));
 
-            list.innerHTML = Object.entries(CATEGORY_CONFIG).map(([key, cfg]) => {
+            // ── Top section ──
+            const topExpanded = sidebarState.topExpanded;
+            let html = `
+                <div class="mb-6">
+                    <button onclick="toggleSidebarSection('topExpanded')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-dark-800 text-gray-300 border border-dark-700 hover:bg-dark-700 transition-colors">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-accent-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            <span class="font-semibold">Top</span>
+                        </div>
+                        <svg class="w-4 h-4 transition-transform ${topExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </button>
+                    ${topExpanded ? `
+                        <div class="flex flex-wrap gap-2 mt-3 ml-1">
+                            ${frequentPrompts.length ? frequentPrompts.map(p => {
+                                const cfg = CATEGORY_CONFIG[p.type] || CATEGORY_CONFIG.uncategorized;
+                                return `<button onclick="viewPrompt('${p.id}')" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-dark-800 border border-dark-700 text-gray-300 hover:bg-dark-700 hover:border-dark-600 transition-colors text-sm">
+                                    <span>${cfg.icon}</span>
+                                    <span class="truncate max-w-[120px]">${escapeHtml(p.title)}</span>
+                                    <span class="text-[10px] text-gray-500">${p.usage_count}</span>
+                                </button>`;
+                            }).join('') : `<p class="text-sm text-gray-500 px-2 py-1">Aún no hay prompts con uso frecuente</p>`}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            // ── Categories ──
+            html += `<div class="mb-6 pt-4 border-t border-dark-700">
+                <h3 class="font-semibold text-gray-300 mb-3">Categorías</h3>`;
+            html += Object.entries(CATEGORY_CONFIG).map(([key, cfg]) => {
                 const stat   = stats[key] || { count: 0, subcategories: {} };
                 const subcats = Object.entries(stat.subcategories).sort((a, b) => b[1] - a[1]);
                 const isActive = currentFilter.category === key;
                 return `
-                    <div class="mb-6">
-                        <button onclick="filterByCategoryDrawer('${key}')" class="w-full flex items-center justify-between mb-3 px-3 py-2 rounded-xl ${isActive ? 'bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/30' : 'bg-dark-800 text-gray-300 border border-dark-700 hover:bg-dark-700'} transition-colors">
+                    <div class="mb-4">
+                        <button onclick="filterByCategoryDrawer('${key}')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl ${isActive ? 'bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/30' : 'bg-dark-800 text-gray-300 border border-dark-700 hover:bg-dark-700'} transition-colors">
                             <div class="flex items-center gap-2">
                                 <span class="text-2xl">${cfg.icon}</span>
                                 <span class="font-semibold">${cfg.label}</span>
@@ -2853,7 +2717,7 @@ PROMPT TO ANALYZE:
                             <span class="text-sm text-gray-500">${stat.count}</span>
                         </button>
                         ${subcats.length ? `
-                            <div class="flex flex-wrap gap-2 ml-4">
+                            <div class="flex flex-wrap gap-2 mt-2 ml-4">
                                 ${subcats.map(([sub, count]) => {
                                     const subActive = currentFilter.category === key && currentFilter.subcategory === sub;
                                     return `<button onclick="filterBySubcategoryDrawer('${key}', '${sub}')" class="px-3 py-2 rounded-xl text-sm ${subActive ? 'bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/30' : 'bg-dark-800 border border-dark-700 text-gray-300 hover:bg-dark-700'} transition-colors capitalize">
@@ -2865,11 +2729,13 @@ PROMPT TO ANALYZE:
                     </div>
                 `;
             }).join('');
+            html += '</div>';
 
+            // ── Tags ──
             const sortedTags = Object.entries(allTags).sort((a, b) => b[1] - a[1]);
             if (sortedTags.length) {
-                list.innerHTML += `
-                    <div class="mt-6 pt-6 border-t border-dark-700">
+                html += `
+                    <div class="mb-6 pt-4 border-t border-dark-700">
                         <h3 class="font-semibold text-gray-300 mb-3">Etiquetas</h3>
                         <div class="flex flex-wrap gap-2">
                             ${sortedTags.map(([tag, count]) => {
@@ -2882,21 +2748,85 @@ PROMPT TO ANALYZE:
                     </div>
                 `;
             }
+
+            // ── Advanced Filters ──
+            html += `
+                <div class="mb-6 pt-4 border-t border-dark-700">
+                    <h3 class="font-semibold text-gray-300 mb-3">Filtros</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Ángulo de cámara</label>
+                            <select onchange="applyAtomicFilter('camera_angle', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 appearance-none text-gray-200">
+                                <option value="" ${currentFilter.camera_angle === '' ? 'selected' : ''}>Cualquiera</option>
+                                <option value="eye_level" ${currentFilter.camera_angle === 'eye_level' ? 'selected' : ''}>Eye Level</option>
+                                <option value="low_angle" ${currentFilter.camera_angle === 'low_angle' ? 'selected' : ''}>Low Angle</option>
+                                <option value="high_angle" ${currentFilter.camera_angle === 'high_angle' ? 'selected' : ''}>High Angle</option>
+                                <option value="dutch_angle" ${currentFilter.camera_angle === 'dutch_angle' ? 'selected' : ''}>Dutch Angle</option>
+                                <option value="birds_eye" ${currentFilter.camera_angle === 'birds_eye' ? 'selected' : ''}>Bird's Eye</option>
+                                <option value="worms_eye" ${currentFilter.camera_angle === 'worms_eye' ? 'selected' : ''}>Worm's Eye</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Hora del día</label>
+                            <select onchange="applyAtomicFilter('time_of_day', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 appearance-none text-gray-200">
+                                <option value="" ${currentFilter.time_of_day === '' ? 'selected' : ''}>Cualquiera</option>
+                                <option value="morning" ${currentFilter.time_of_day === 'morning' ? 'selected' : ''}>Mañana</option>
+                                <option value="afternoon" ${currentFilter.time_of_day === 'afternoon' ? 'selected' : ''}>Tarde</option>
+                                <option value="golden_hour" ${currentFilter.time_of_day === 'golden_hour' ? 'selected' : ''}>Golden Hour</option>
+                                <option value="sunset" ${currentFilter.time_of_day === 'sunset' ? 'selected' : ''}>Atardecer</option>
+                                <option value="blue_hour" ${currentFilter.time_of_day === 'blue_hour' ? 'selected' : ''}>Blue Hour</option>
+                                <option value="night" ${currentFilter.time_of_day === 'night' ? 'selected' : ''}>Noche</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Ubicación</label>
+                            <select onchange="applyAtomicFilter('location', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 appearance-none text-gray-200">
+                                <option value="" ${currentFilter.location === '' ? 'selected' : ''}>Cualquiera</option>
+                                <option value="indoor" ${currentFilter.location === 'indoor' ? 'selected' : ''}>Interior</option>
+                                <option value="outdoor" ${currentFilter.location === 'outdoor' ? 'selected' : ''}>Exterior</option>
+                                <option value="studio" ${currentFilter.location === 'studio' ? 'selected' : ''}>Estudio</option>
+                                <option value="underwater" ${currentFilter.location === 'underwater' ? 'selected' : ''}>Subacuático</option>
+                                <option value="space" ${currentFilter.location === 'space' ? 'selected' : ''}>Espacio</option>
+                                <option value="virtual" ${currentFilter.location === 'virtual' ? 'selected' : ''}>Virtual</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1.5">Fuente de luz</label>
+                            <select onchange="applyAtomicFilter('lighting_source', this.value)" class="w-full bg-dark-800 border border-dark-700 rounded-xl px-3 py-2.5 text-sm focus:border-accent-cyan/50 focus:ring-1 focus:ring-accent-cyan/30 appearance-none text-gray-200">
+                                <option value="" ${currentFilter.lighting_source === '' ? 'selected' : ''}>Cualquiera</option>
+                                <option value="natural_sun" ${currentFilter.lighting_source === 'natural_sun' ? 'selected' : ''}>Sol natural</option>
+                                <option value="artificial" ${currentFilter.lighting_source === 'artificial' ? 'selected' : ''}>Artificial</option>
+                                <option value="mixed" ${currentFilter.lighting_source === 'mixed' ? 'selected' : ''}>Mixta</option>
+                                <option value="none" ${currentFilter.lighting_source === 'none' ? 'selected' : ''}>Sin luz</option>
+                            </select>
+                        </div>
+                        <button onclick="clearAllFilters()" class="w-full py-3 rounded-xl bg-dark-700 text-gray-300 font-medium hover:bg-dark-600 transition-colors text-sm mt-2">
+                            Limpiar todos los filtros
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            list.innerHTML = html;
         }
 
         function filterByCategoryDrawer(category) {
             currentFilter.category   = category;
             currentFilter.subcategory = null;
             currentFilter.tag        = null;
-            document.querySelectorAll('.category-pill').forEach(btn => {
-                const active = btn.dataset.category === category;
-                btn.classList.toggle('bg-accent-cyan/20', active);
-                btn.classList.toggle('text-accent-cyan', active);
-                btn.classList.toggle('border-accent-cyan/30', active);
-                btn.classList.toggle('bg-dark-700', !active);
-                btn.classList.toggle('text-gray-300', !active);
-                btn.classList.toggle('border-dark-600', !active);
-            });
+            // Sync heart icon
+            const favIcon = document.getElementById('fav-icon');
+            if (favIcon) {
+                if (category === 'favorites') {
+                    favIcon.classList.add('text-red-400');
+                    favIcon.classList.remove('text-gray-400');
+                    favIcon.setAttribute('fill', 'currentColor');
+                } else {
+                    favIcon.classList.remove('text-red-400');
+                    favIcon.classList.add('text-gray-400');
+                    favIcon.setAttribute('fill', 'none');
+                }
+            }
             renderActiveFilters();
             renderPrompts();
             showCategoriesDrawer(); // refresh active states in drawer
@@ -2906,15 +2836,6 @@ PROMPT TO ANALYZE:
             currentFilter.category   = category;
             currentFilter.subcategory = subcategory;
             currentFilter.tag        = null;
-            document.querySelectorAll('.category-pill').forEach(btn => {
-                const active = btn.dataset.category === category;
-                btn.classList.toggle('bg-accent-cyan/20', active);
-                btn.classList.toggle('text-accent-cyan', active);
-                btn.classList.toggle('border-accent-cyan/30', active);
-                btn.classList.toggle('bg-dark-700', !active);
-                btn.classList.toggle('text-gray-300', !active);
-                btn.classList.toggle('border-dark-600', !active);
-            });
             renderActiveFilters();
             renderPrompts();
             showCategoriesDrawer();
@@ -2924,10 +2845,6 @@ PROMPT TO ANALYZE:
             currentFilter.tag = tag;
             currentFilter.category   = 'all';
             currentFilter.subcategory = null;
-            document.querySelectorAll('.category-pill').forEach(btn => {
-                btn.classList.remove('bg-accent-cyan/20', 'text-accent-cyan', 'border-accent-cyan/30');
-                btn.classList.add('bg-dark-700', 'text-gray-300', 'border-dark-600');
-            });
             renderActiveFilters();
             renderPrompts();
             showCategoriesDrawer();
@@ -2937,15 +2854,6 @@ PROMPT TO ANALYZE:
             currentFilter.category   = category;
             currentFilter.subcategory = subcategory;
             currentFilter.tag        = null;
-            document.querySelectorAll('.category-pill').forEach(btn => {
-                const active = btn.dataset.category === category;
-                btn.classList.toggle('bg-accent-cyan/20', active);
-                btn.classList.toggle('text-accent-cyan', active);
-                btn.classList.toggle('border-accent-cyan/30', active);
-                btn.classList.toggle('bg-dark-700', !active);
-                btn.classList.toggle('text-gray-300', !active);
-                btn.classList.toggle('border-dark-600', !active);
-            });
             renderActiveFilters();
             renderPrompts();
         }
@@ -2954,10 +2862,6 @@ PROMPT TO ANALYZE:
             currentFilter.tag = tag;
             currentFilter.category   = 'all';
             currentFilter.subcategory = null;
-            document.querySelectorAll('.category-pill').forEach(btn => {
-                btn.classList.remove('bg-accent-cyan/20', 'text-accent-cyan', 'border-accent-cyan/30');
-                btn.classList.add('bg-dark-700', 'text-gray-300', 'border-dark-600');
-            });
             renderActiveFilters();
             renderPrompts();
         }
@@ -3048,16 +2952,6 @@ PROMPT TO ANALYZE:
             input.value = '';
             exitSearchMode();
             document.getElementById('suggestions-dropdown').classList.add('hidden');
-        }
-
-        function openFilterSheet() {
-            document.getElementById('filter-sheet-overlay').classList.add('open');
-            document.getElementById('filter-sheet').classList.add('open');
-        }
-
-        function closeFilterSheet() {
-            document.getElementById('filter-sheet-overlay').classList.remove('open');
-            document.getElementById('filter-sheet').classList.remove('open');
         }
 
         // ─── 3D Card Tilt (touch devices) ───────────────────────────────────────────
