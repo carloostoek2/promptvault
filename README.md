@@ -6,6 +6,20 @@ Gestor de prompts de inteligencia artificial con extracción automática de meta
 
 ---
 
+## Estado actual: contenedores
+
+> Verificado el 2026-12-19. Producción corre en contenedores Docker en el host local; Railway está detenido como respaldo frío.
+
+- **Stack:** `/home/ubuntu/stacks/promptvault/` (`compose.yaml` es la fuente de verdad). Repo: `/home/ubuntu/repos/promptvault`, rama `main`.
+- **Servicios:** `promptvault-app` (Node/Express, `node server.js`, puerto 8091 dentro del contenedor, publicado solo en `127.0.0.1:8091`; 192m RAM / 0.5 CPU) y `promptvault-postgres` (PostgreSQL con TLS, 256m RAM / 0.5 CPU, volumen `pgdata`, sin puertos en el host).
+- **Exposición pública:** `https://vault.srtak.ink` vía `cloudflared-edge` (red `edge`, alias `promptvault`) hacia `promptvault:8091`.
+- **Datos:** restaurados desde Railway el 2026-12-14 (4 tablas, 82 filas, 67 prompts). El esquema lo inicializa la app al arrancar; no hay servicio `migrate`.
+- **Operación y despliegue:** usa `/home/ubuntu/stacks/scripts/stackctl` y `deploy.sh`. Un push a `main` dispara autodeploy en producción.
+
+Guía completa: [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md).
+
+---
+
 ## Características
 
 - **Gestión de Prompts**: Crea, edita, organiza y busca prompts en un solo lugar.
@@ -26,21 +40,32 @@ Gestor de prompts de inteligencia artificial con extracción automática de meta
 |------------|-------------------------------------|
 | Frontend   | HTML5, Tailwind CSS, JavaScript ES6 |
 | Backend    | Node.js, Express.js                 |
-| Base de datos | PostgreSQL (Railway)              |
+| Base de datos | PostgreSQL con TLS en contenedor (`postgres-ssl` fijada por digest; volumen `pgdata`) |
 | API de IA  | OpenRouter (modelos LLM)           |
-| Deploy     | Railway                             |
+| Deploy     | Docker Compose en el host local (`/home/ubuntu/stacks/promptvault`), con auto-deploy por push vía Komodo y `deploy.sh`; Railway detenido como respaldo frío |
 
 ---
 
 ## Requisitos
 
+### Desarrollo local
+
 - Node.js >= 18.0.0
-- PostgreSQL (proporcionado automáticamente por Railway)
-- API key de OpenRouter (opcional, solo para extracción con IA)
+- PostgreSQL accesible mediante `DATABASE_URL` (con SSL/TLS, porque `server.js` activa SSL cuando esa variable está definida)
+- API key de OpenRouter (opcional, solo para extracción con IA desde el navegador)
+
+### Producción (contenedores)
+
+- Docker y Docker Compose v2 en el host, con el stack en `/home/ubuntu/stacks/promptvault/`
+- Secretos en `/home/ubuntu/stacks/promptvault/secrets/` (directorio `700`, archivos `600`); nunca se leen ni se citan sus valores
+- Imágenes fijadas por digest en `/home/ubuntu/stacks/base-images.txt` (nunca `:latest`)
+- Para operar, usa `/home/ubuntu/stacks/scripts/stackctl` o `sg docker -c '...'`; las mutaciones y despliegues requieren aprobación explícita. Consulta [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md)
 
 ---
 
-## Instalación Local
+## Instalación local (desarrollo)
+
+> Esta sección es solo para desarrollo. En producción el stack corre en contenedores con `node:20-alpine`, `npm ci --omit=dev` y secretos montados en `/run/secrets`; consulta [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md).
 
 ```bash
 # Clonar el repositorio
@@ -58,7 +83,7 @@ export DATABASE_URL="postgresql://usuario:contraseña@localhost:5432/promptvault
 npm start
 ```
 
-El servidor escuchará en `http://localhost:3000`.
+El servidor escuchará en `http://localhost:3000` si `PORT` no está definido.
 
 ---
 
@@ -66,10 +91,10 @@ El servidor escuchará en `http://localhost:3000`.
 
 | Variable       | Descripción                                      | Requerido |
 |----------------|--------------------------------------------------|-----------|
-| `DATABASE_URL` | URL de conexión a PostgreSQL                     | Sí        |
-| `PORT`         | Puerto del servidor ( Railway lo establece)       | No        |
+| `DATABASE_URL` | URL de conexión a PostgreSQL. En producción se monta como secreto Docker en `/run/secrets/DATABASE_URL` y `entrypoint.sh` la exporta. | Sí        |
+| `PORT`         | Puerto HTTP del servidor; si no se define, `server.js` usa `3000`. En producción se configura en `/home/ubuntu/stacks/promptvault/app.env` (no se versiona en el repo) y el contenedor expone el puerto 8091. | No        |
 
-> **Nota**: La API key de OpenRouter se guarda en el navegador del usuario (localStorage) y nunca se envía al servidor.
+> **Nota**: La API key de OpenRouter se guarda en el navegador del usuario (localStorage) y nunca se envía al servidor. El stack de producción también monta `AI_API_KEY`, `EMBEDDING_API_KEY` y `OPENAI_API_KEY` en `/run/secrets` y `entrypoint.sh` las exporta, pero el `server.js` actual no las consume.
 
 ---
 
@@ -141,35 +166,39 @@ PRIMARY KEY (workflow_id, prompt_id)
 
 ---
 
-## Despliegue en Railway
+## Despliegue en contenedores (producción)
 
-### 1. Subir a GitHub
+- Revisa estado y salud en solo lectura con `stackctl`:
 
-```bash
-git init
-git add .
-git commit -m "Initial commit"
-git remote add origin https://github.com/TU_USUARIO/promptvault.git
-git push -u origin main
-```
+  ```bash
+  /home/ubuntu/stacks/scripts/stackctl ps promptvault
+  /home/ubuntu/stacks/scripts/stackctl health promptvault
+  /home/ubuntu/stacks/scripts/stackctl logs promptvault app
+  ```
 
-### 2. Crear proyecto en Railway
+- Despliegue manual versionado (requiere aprobación explícita):
 
-1. Ve a [railway.app](https://railway.app) → **New Project**
-2. Selecciona **Deploy from GitHub repo** → elige tu repositorio
+  ```bash
+  /home/ubuntu/stacks/scripts/deploy.sh promptvault [--tag <version>] [--skip-build] [--dry-run]
+  ```
 
-### 3. Agregar PostgreSQL
+  El script respalda solo la base de datos de `promptvault`, construye la imagen con tag `YYYYMMDD-<shortsha>` (o el `--tag` indicado), levanta con `up -d` (nunca `down`/`down -v`), espera `healthy`, corre smoke tests (`http://127.0.0.1:8091/` 200 y `/api/prompts` con `total` válido) y hace rollback automático a `.last_successful_tag` si algo falla.
 
-1. En tu proyecto → **+ New** → **Database** → **Add PostgreSQL**
-2. Railway configura `DATABASE_URL` automáticamente
+- **Auto-deploy en push:** un push a `main` dispara el webhook de GitHub → Action `autodeploy` de Komodo → `autodeploy.sh promptvault` → `git fetch` + `merge --ff-only` + `deploy.sh`. Si el repo del servidor tiene cambios locales sin commit en archivos versionados, el autodeploy aborta y avisa por Telegram. Para pausarlo, edita `ENABLED_STACKS` en `/home/ubuntu/stacks/scripts/autodeploy.conf`. **No hagas push a `main` sin querer desplegar en producción.**
 
-### 4. Deploy
+- El esquema lo inicializa `server.js` al arrancar (`initDB()`); no hay servicio `migrate`. El rollback restaura la imagen anterior, no revierte datos ya escritos en el volumen `pgdata`.
 
-Railway hace deploy automático en cada push. También puedes forzar un deploy desde el dashboard.
+Detalles completos (límites, secretos, backups, restauración, prohibiciones): [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md).
 
-### 5. Listo
+---
 
-La tabla `prompts` se crea automáticamente al primer arranque.
+## Historial: despliegue en Railway (detenido)
+
+> Esta sección es histórica. Railway **no** es el entorno actual.
+
+El 2026-12-14 se completó el corte a contenedores Docker locales y el deployment de Railway quedó detenido (`deploymentStopped=true`); el 2026-12-15 se desactivó su auto-deploy. Railway se conserva como respaldo frío, sin borrar bases ni variables.
+
+Los pasos originales (subir el repo a GitHub, crear el proyecto en Railway, agregar PostgreSQL y dejar que Railway desplegara en cada push) ya no aplican a producción. Para el procedimiento de corte y rollback consulta `/home/ubuntu/repos/MIGRACION_RAILWAY_RUNBOOK.md`.
 
 ---
 
@@ -185,9 +214,11 @@ Si tienes datos guardados en el navegador:
 ## Scripts Disponibles
 
 ```bash
-npm start    # Iniciar servidor en producción
+npm start    # Iniciar servidor local (desarrollo)
 npm run dev  # Iniciar con --watch (recarga en cambios)
 ```
+
+Los scripts de operación y despliegue de producción viven fuera del repo, en `/home/ubuntu/stacks/scripts/` (`stackctl`, `deploy.sh`, `check-all.sh`, `backup-databases.sh`, `restore-test.sh`); consulta [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md).
 
 ---
 
