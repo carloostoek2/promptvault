@@ -128,7 +128,7 @@ Consideraciones:
 
 - Si hay cambios locales sin commit en archivos versionados (`ALLOW_DIRTY=""` en `/home/ubuntu/stacks/scripts/autodeploy.conf`), el autodeploy **aborta sin tocar producción** y avisa por Telegram. Deja el repo limpio antes de un push.
 - Para pausar el auto-deploy de este stack, edita `ENABLED_STACKS` en `/home/ubuntu/stacks/scripts/autodeploy.conf` y quita `promptvault`.
-- **Cada cambio se commitea y se pushea a `main`**: el push dispara autodeploy en producción; deja el repo limpio antes de empujar y no reescribas historia publicada.
+- **Cada cambio se commitea en su propia rama desde `dev` y entra por PR a `dev`**; llega a `main` con el PR de release `dev` → `main`, y ese merge dispara autodeploy en producción. Deja el repo limpio antes de empujar y no reescribas historia publicada (ver `/home/ubuntu/stacks/FLUJO_RAMAS.md`).
 
 ### 8.3 Rollback
 
@@ -178,7 +178,7 @@ Salida con líneas `[PASS|FAIL|SKIP]` por check y resumen por proyecto; código 
 - **Prohibido:** `docker compose down`, `docker compose down -v`, `docker volume rm`, `docker rm -f`, `docker system prune`, `docker image prune -a` global, borrar volúmenes, bases, respaldos o archivos de datos.
 - **No toques** `cloudflared-edge`, el stack `edge` (fuera de `list`/`ps` de solo lectura) ni otros stacks fuera del alcance.
 - **Mutaciones:** desplegar, reconstruir, reiniciar, detener o restaurar producción requiere aprobación explícita; primero inspecciona y propone. Detener o reiniciar contenedores es mutante.
-- **Git:** cada cambio se commitea y se pushea a `main` (Conventional Commits); el push dispara autodeploy en producción, así que deja el repo limpio antes de empujar.
+- **Git:** cada cambio se commitea y se pushea a su rama desde `dev` y entra por PR a `dev` (Conventional Commits); el merge del PR de release `dev` → `main` dispara autodeploy en producción, así que deja el repo limpio antes de empujar. Flujo completo en `/home/ubuntu/stacks/FLUJO_RAMAS.md`.
 - **Docker y privilegios:** usa `stackctl` o `sg docker -c '...'`; no montes `/var/run/docker.sock`, no uses contenedores privilegiados ni comandos destructivos (`rm -rf`, `kill`, `docker exec` arbitrario).
 - **Imágenes:** fijadas por digest en `/home/ubuntu/stacks/base-images.txt`; nunca `:latest`.
 - **Validaciones:** no instales paquetes pesados ni modifiques lockfiles para correr checks; usa `check-all.sh` y las herramientas existentes.
