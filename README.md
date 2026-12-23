@@ -14,7 +14,7 @@ Gestor de prompts de inteligencia artificial con extracción automática de meta
 - **Servicios:** `promptvault-app` (Node/Express, `node server.js`, puerto 8091 dentro del contenedor, publicado solo en `127.0.0.1:8091`; 192m RAM / 0.5 CPU) y `promptvault-postgres` (PostgreSQL con TLS, 256m RAM / 0.5 CPU, volumen `pgdata`, sin puertos en el host).
 - **Exposición pública:** `https://vault.srtak.ink` vía `cloudflared-edge` (red `edge`, alias `promptvault`) hacia `promptvault:8091`.
 - **Datos:** restaurados desde Railway el 2026-12-14 (4 tablas, 82 filas, 67 prompts). El esquema lo inicializa la app al arrancar; no hay servicio `migrate`.
-- **Operación y despliegue:** usa `/home/ubuntu/stacks/scripts/stackctl` y `deploy.sh`. Un push a `main` dispara autodeploy en producción.
+- **Operación y despliegue:** usa `/home/ubuntu/stacks/scripts/stackctl` y `deploy.sh`. Un push a `main` (merge del PR de release `dev` → `main`) dispara autodeploy en producción. El flujo de ramas está en `/home/ubuntu/stacks/FLUJO_RAMAS.md`.
 
 Guía completa: [`docs/CONTENEDORES.md`](docs/CONTENEDORES.md).
 
@@ -184,7 +184,7 @@ PRIMARY KEY (workflow_id, prompt_id)
 
   El script respalda solo la base de datos de `promptvault`, construye la imagen con tag `YYYYMMDD-<shortsha>` (o el `--tag` indicado), levanta con `up -d` (nunca `down`/`down -v`), espera `healthy`, corre smoke tests (`http://127.0.0.1:8091/` 200 y `/api/prompts` con `total` válido) y hace rollback automático a `.last_successful_tag` si algo falla.
 
-- **Auto-deploy en push:** un push a `main` dispara el webhook de GitHub → Action `autodeploy` de Komodo → `autodeploy.sh promptvault` → `git fetch` + `merge --ff-only` + `deploy.sh`. Si el repo del servidor tiene cambios locales sin commit en archivos versionados, el autodeploy aborta y avisa por Telegram. Para pausarlo, edita `ENABLED_STACKS` en `/home/ubuntu/stacks/scripts/autodeploy.conf`. **No hagas push a `main` sin querer desplegar en producción.**
+- **Auto-deploy en push:** un push a `main` dispara el webhook de GitHub → Action `autodeploy` de Komodo → `autodeploy.sh promptvault` → `git fetch` + `merge --ff-only` + `deploy.sh`. Si el repo del servidor tiene cambios locales sin commit en archivos versionados, el autodeploy aborta y avisa por Telegram. Para pausarlo, edita `ENABLED_STACKS` en `/home/ubuntu/stacks/scripts/autodeploy.conf`. **No hagas push directo a `main`**: se llega a `main` solo con el PR de release `dev` → `main` (ver `/home/ubuntu/stacks/FLUJO_RAMAS.md`), y ese merge es el que despliega en producción.
 
 - El esquema lo inicializa `server.js` al arrancar (`initDB()`); no hay servicio `migrate`. El rollback restaura la imagen anterior, no revierte datos ya escritos en el volumen `pgdata`.
 
